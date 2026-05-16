@@ -1,206 +1,235 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { products } from './data/products.js'
+import { locales } from './data/locales.js'
+import { pickRecommendation } from './data/recommend.js'
 import './App.css'
 
-const products = [
-  {
-    name: 'Xiaomi 14T Pro',
-    type: 'phone',
-    price: 'Flagship',
-    tags: ['camera', 'photo', 'photos', 'gaming', 'performance', 'game', 'kamera'],
-    battery: 'All-day battery with fast charging',
-    bestFor: 'Photos, gaming, and daily performance',
-    pitch: 'Leica-style camera system, fast charging, and a bright display for creators.',
-    pitchId: 'Cocok untuk foto, gaming, dan penggunaan harian yang butuh performa tinggi.',
-  },
-  {
-    name: 'Redmi Note 13 Pro+',
-    type: 'phone',
-    price: 'Mid-range',
-    tags: ['battery', 'value', 'camera', 'budget', 'mid-range', 'murah', 'hemat'],
-    battery: 'Large battery with quick top-up',
-    bestFor: 'Balanced phone at a practical price',
-    pitch: 'A balanced pick with strong battery life, sharp camera, and premium feel.',
-    pitchId: 'Pilihan seimbang untuk baterai awet, kamera bagus, dan harga lebih masuk akal.',
-  },
-  {
-    name: 'Xiaomi Pad 6',
-    type: 'tablet',
-    price: 'Productivity',
-    tags: ['study', 'school', 'class', 'classes', 'work', 'tablet', 'entertainment', 'belajar'],
-    battery: 'Built for long study and streaming sessions',
-    bestFor: 'Study, notes, video calls, and streaming',
-    pitch: 'Great for notes, video calls, split-screen work, and streaming.',
-    pitchId: 'Pas untuk belajar, catatan, video call, multitasking, dan hiburan.',
-  },
-  {
-    name: 'Mi Smart Air Purifier 4',
-    type: 'home',
-    price: 'Home care',
-    tags: ['air', 'health', 'bedroom', 'sleep', 'quality', 'udara', 'kamar'],
-    battery: 'Plug-in home device',
-    bestFor: 'Cleaner air in bedrooms and small rooms',
-    pitch: 'Recommended for cleaner air, sleep comfort, and app-based automation.',
-    pitchId: 'Berguna untuk kualitas udara kamar, tidur lebih nyaman, dan kontrol lewat aplikasi.',
-  },
-  {
-    name: 'Xiaomi Robot Vacuum S10',
-    type: 'home',
-    price: 'Automation',
-    tags: ['cleaning', 'automation', 'pets', 'home', 'smart home', 'rumah', 'bersih'],
-    battery: 'Self-charging cleaning dock support',
-    bestFor: 'Daily cleaning automation',
-    pitch: 'Automates daily cleaning with smart mapping and scheduled routines.',
-    pitchId: 'Membantu bersih-bersih harian dengan mapping pintar dan jadwal otomatis.',
-  },
-]
+const LANG_KEY = 'miguide-lang'
 
-const copy = {
-  en: {
-    nav: 'Xiaomi Global',
-    eyebrow: 'Product helper concept',
-    title: 'Choose a Xiaomi device without reading endless specs.',
-    intro: 'MiGuide turns everyday needs into simple product suggestions for phones, tablets, and smart home devices.',
-    cta: 'Try example',
-    built: 'Built with React and local recommendation rules',
-    exampleNeed: 'Example need',
-    exampleStrong: 'Photos + Gaming + Daily use',
-    exampleSmall: 'Suggested match: Xiaomi 14T Pro',
-    productList: 'Product list',
-    curated: 'Curated Xiaomi picks',
-    chatHelper: 'Chat helper',
-    online: 'Online',
-    placeholder: 'Example: I need a mid-range phone for photos',
-    send: 'Send',
-    compare: 'Compare products',
-    compareText: 'Quickly compare the suggested devices by use case, category, and battery profile.',
-    greeting: 'Hi, tell me what you need the device for. I can suggest a Xiaomi product and explain why it fits.',
-    recommendation: 'My recommendation is',
-    alternative: 'If you want an alternative, compare it with',
-    prompts: [
-      'I need a phone for gaming and photos',
-      'I want to start a simple smart home setup',
-      'What is good for online classes?',
-      'I need something for better bedroom air quality',
-    ],
-  },
-  id: {
-    nav: 'Xiaomi Global',
-    eyebrow: 'Konsep product helper',
-    title: 'Pilih device Xiaomi tanpa baca spesifikasi terlalu panjang.',
-    intro: 'MiGuide mengubah kebutuhan sehari-hari jadi rekomendasi produk yang sederhana untuk phone, tablet, dan smart home.',
-    cta: 'Coba contoh',
-    built: 'Dibuat dengan React dan aturan rekomendasi lokal',
-    exampleNeed: 'Contoh kebutuhan',
-    exampleStrong: 'Foto + Gaming + Harian',
-    exampleSmall: 'Saran produk: Xiaomi 14T Pro',
-    productList: 'Daftar produk',
-    curated: 'Pilihan Xiaomi',
-    chatHelper: 'Chat bantuan',
-    online: 'Online',
-    placeholder: 'Contoh: saya butuh HP mid-range untuk foto',
-    send: 'Kirim',
-    compare: 'Bandingkan produk',
-    compareText: 'Bandingkan produk berdasarkan kebutuhan, kategori, dan profil baterai.',
-    greeting: 'Halo, tulis kebutuhan kamu. Saya bisa bantu sarankan produk Xiaomi dan alasan singkatnya.',
-    recommendation: 'Rekomendasi saya adalah',
-    alternative: 'Kalau mau alternatif, bandingkan juga dengan',
-    prompts: [
-      'Saya butuh HP untuk gaming dan foto',
-      'Saya mau mulai setup smart home sederhana',
-      'Apa yang cocok untuk kelas online?',
-      'Saya butuh alat untuk kualitas udara kamar',
-    ],
-  },
+function useLanguage() {
+  const [lang, setLang] = useState(() => {
+    if (typeof window === 'undefined') return 'en'
+    return window.localStorage.getItem(LANG_KEY) || 'en'
+  })
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(LANG_KEY, lang)
+    }
+  }, [lang])
+
+  return [lang, setLang]
 }
 
-function scoreProduct(product, query) {
-  const text = query.toLowerCase()
-  return product.tags.reduce((score, tag) => score + (text.includes(tag) ? 2 : 0), 0)
-    + (text.includes(product.type) ? 1 : 0)
-    + (text.includes(product.name.toLowerCase().split(' ')[0]) ? 1 : 0)
+function buildAssistantMessage(t, lang, query) {
+  const { pick, runnerUp } = pickRecommendation(products, query)
+  const localized = {
+    pick: { ...pick, pitch: pick.pitch[lang] },
+    runnerUp: { ...runnerUp, pitch: runnerUp.pitch[lang] },
+  }
+  return {
+    role: 'assistant',
+    text: t.chat.reply(localized),
+    productId: pick.id,
+  }
 }
 
-function createReply(query, language) {
-  const ranked = products
-    .map((product) => ({ ...product, score: scoreProduct(product, query) }))
-    .sort((a, b) => b.score - a.score)
+function ProductCard({ product, t, lang, compareIds, onToggleCompare }) {
+  const inCompare = compareIds.includes(product.id)
+  const slotsFull = compareIds.length >= 2 && !inCompare
+  return (
+    <article className="product-card">
+      <div>
+        <span>{product.type}</span>
+        <h3>{product.name}</h3>
+      </div>
+      <p>{product.pitch[lang]}</p>
+      <button
+        type="button"
+        className={`compare-toggle ${inCompare ? 'active' : ''}`}
+        onClick={() => onToggleCompare(product.id)}
+        disabled={slotsFull}
+      >
+        {slotsFull
+          ? t.catalog.compareFull
+          : inCompare
+            ? t.catalog.removeCompare
+            : t.catalog.addCompare}
+      </button>
+    </article>
+  )
+}
 
-  const pick = ranked[0].score > 0 ? ranked[0] : products[1]
-  const runnerUp = ranked.find((product) => product.name !== pick.name) || products[0]
-  const text = language === 'id'
-    ? `${copy.id.recommendation} ${pick.name}. ${pick.pitchId} ${copy.id.alternative} ${runnerUp.name}.`
-    : `${copy.en.recommendation} ${pick.name}. ${pick.pitch} ${copy.en.alternative} ${runnerUp.name}.`
+function CompareTable({ ids, t, lang, onRemove, onReset }) {
+  const items = ids.map((id) => products.find((p) => p.id === id)).filter(Boolean)
+  const specKeys = Array.from(
+    new Set(items.flatMap((p) => Object.keys(p.specs))),
+  )
 
-  return { role: 'assistant', text, product: pick }
+  return (
+    <section className="compare-panel" aria-label="Compare">
+      <header className="compare-header">
+        <div>
+          <p className="section-kicker">{t.compare.kicker}</p>
+          <h2>{t.compare.title}</h2>
+        </div>
+        {items.length > 0 && (
+          <button type="button" className="ghost-button" onClick={onReset}>
+            {t.compare.reset}
+          </button>
+        )}
+      </header>
+
+      {items.length === 0 ? (
+        <p className="compare-empty">{t.compare.empty}</p>
+      ) : (
+        <div className="compare-grid">
+          {[0, 1].map((slot) => {
+            const product = items[slot]
+            if (!product) {
+              return (
+                <div key={slot} className="compare-slot empty">
+                  <p className="section-kicker">{t.compare.slot(slot + 1)}</p>
+                  <p>{t.compare.empty}</p>
+                </div>
+              )
+            }
+            return (
+              <div key={product.id} className="compare-slot">
+                <header>
+                  <p className="section-kicker">{t.compare.slot(slot + 1)}</p>
+                  <h3>{product.name}</h3>
+                  <span>{product.price[lang]}</span>
+                  <button
+                    type="button"
+                    className="ghost-button"
+                    onClick={() => onRemove(product.id)}
+                  >
+                    {t.compare.remove}
+                  </button>
+                </header>
+                <p>{product.pitch[lang]}</p>
+                <dl>
+                  {specKeys.map((key) => (
+                    <div key={key}>
+                      <dt>{key}</dt>
+                      <dd>{product.specs[key] || '—'}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </section>
+  )
 }
 
 function App() {
-  const [language, setLanguage] = useState('en')
-  const [input, setInput] = useState('')
-  const [messages, setMessages] = useState([{ role: 'assistant', text: copy.en.greeting, product: products[0] }])
-  const text = copy[language]
-  const featured = useMemo(() => products.slice(0, 3), [])
-  const compareItems = useMemo(() => [products[0], products[1], products[3]], [])
+  const [lang, setLang] = useLanguage()
+  const t = locales[lang]
 
-  function changeLanguage(nextLanguage) {
-    setLanguage(nextLanguage)
-    setMessages([{ role: 'assistant', text: copy[nextLanguage].greeting, product: products[0] }])
+  const [input, setInput] = useState('')
+  const [messages, setMessages] = useState(() => [
+    {
+      role: 'assistant',
+      text: locales.en.chat.hello,
+      productId: products[0].id,
+    },
+  ])
+  const [compareIds, setCompareIds] = useState([])
+
+  // Replace the very first greeting when language changes if no chat happened yet
+  useEffect(() => {
+    setMessages((current) => {
+      const onlyGreeting = current.length === 1 && current[0].role === 'assistant'
+      if (!onlyGreeting) return current
+      return [{ role: 'assistant', text: t.chat.hello, productId: products[0].id }]
+    })
+  }, [lang, t.chat.hello])
+
+  const featured = useMemo(() => products.slice(0, 4), [])
+
+  function sendMessage(text = input) {
+    const query = text.trim()
+    if (!query) return
+    setMessages((current) => [
+      ...current,
+      { role: 'user', text: query },
+      buildAssistantMessage(t, lang, query),
+    ])
+    setInput('')
   }
 
-  function sendMessage(textValue = input) {
-    const query = textValue.trim()
-    if (!query) return
-    setMessages((current) => [...current, { role: 'user', text: query }, createReply(query, language)])
-    setInput('')
+  function toggleCompare(id) {
+    setCompareIds((current) => {
+      if (current.includes(id)) return current.filter((x) => x !== id)
+      if (current.length >= 2) return current
+      return [...current, id]
+    })
   }
 
   return (
     <main className="app-shell">
       <section className="hero-panel">
         <nav className="nav-bar" aria-label="Main navigation">
-          <span className="brand-mark">MiGuide</span>
+          <span className="brand-mark">{t.nav.brand}</span>
           <div className="nav-actions">
-            <div className="language-toggle" aria-label="Language selector">
-              <button type="button" className={language === 'en' ? 'active' : ''} onClick={() => changeLanguage('en')}>EN</button>
-              <button type="button" className={language === 'id' ? 'active' : ''} onClick={() => changeLanguage('id')}>ID</button>
+            <div className="lang-toggle" role="group" aria-label="Language">
+              {Object.values(locales).map((entry) => (
+                <button
+                  key={entry.code}
+                  type="button"
+                  className={lang === entry.code ? 'active' : ''}
+                  onClick={() => setLang(entry.code)}
+                >
+                  {entry.label}
+                </button>
+              ))}
             </div>
-            <a href="https://www.mi.com/global/" target="_blank" rel="noreferrer">{text.nav}</a>
+            <a href="https://www.mi.com/global/" target="_blank" rel="noreferrer">
+              {t.nav.external}
+            </a>
           </div>
         </nav>
 
         <div className="hero-grid">
           <div className="hero-copy">
-            <p className="eyebrow">{text.eyebrow}</p>
-            <h1>{text.title}</h1>
-            <p className="hero-text">{text.intro}</p>
+            <p className="eyebrow">{t.hero.eyebrow}</p>
+            <h1>{t.hero.title}</h1>
+            <p className="hero-text">{t.hero.desc}</p>
             <div className="hero-actions">
-              <button type="button" onClick={() => sendMessage(text.prompts[0])}>{text.cta}</button>
-              <span>{text.built}</span>
+              <button type="button" onClick={() => sendMessage(t.hero.seedQuery)}>
+                {t.hero.cta}
+              </button>
+              <span>{t.hero.note}</span>
             </div>
           </div>
 
           <div className="signal-card" aria-label="Recommendation preview">
             <span className="orb" />
-            <p>{text.exampleNeed}</p>
-            <strong>{text.exampleStrong}</strong>
-            <small>{text.exampleSmall}</small>
+            <p>{t.signal.label}</p>
+            <strong>{t.signal.value}</strong>
+            <small>{t.signal.hint}: Xiaomi 14T Pro</small>
           </div>
         </div>
       </section>
 
       <section className="workspace">
         <aside className="catalog-panel">
-          <p className="section-kicker">{text.productList}</p>
-          <h2>{text.curated}</h2>
+          <p className="section-kicker">{t.catalog.kicker}</p>
+          <h2>{t.catalog.title}</h2>
           <div className="product-list">
             {featured.map((product) => (
-              <article key={product.name} className="product-card">
-                <div>
-                  <span>{product.type}</span>
-                  <h3>{product.name}</h3>
-                </div>
-                <p>{language === 'id' ? product.pitchId : product.pitch}</p>
-              </article>
+              <ProductCard
+                key={product.id}
+                product={product}
+                t={t}
+                lang={lang}
+                compareIds={compareIds}
+                onToggleCompare={toggleCompare}
+              />
             ))}
           </div>
         </aside>
@@ -208,61 +237,66 @@ function App() {
         <section className="chat-panel" aria-label="Product helper chat">
           <div className="chat-header">
             <div>
-              <p className="section-kicker">{text.chatHelper}</p>
-              <h2>MiGuide</h2>
+              <p className="section-kicker">{t.chat.kicker}</p>
+              <h2>{t.chat.title}</h2>
             </div>
-            <span className="status-pill">{text.online}</span>
+            <span className="status-pill">{t.chat.status}</span>
           </div>
 
           <div className="message-list">
-            {messages.map((message, index) => (
-              <article className={`message ${message.role}`} key={`${message.role}-${index}`}>
-                <p>{message.text}</p>
-                {message.product && (
-                  <div className="recommendation-chip">
-                    <span>{message.product.name}</span>
-                    <small>{message.product.price}</small>
-                  </div>
-                )}
-              </article>
-            ))}
+            {messages.map((message, index) => {
+              const product = message.productId
+                ? products.find((p) => p.id === message.productId)
+                : null
+              return (
+                <article className={`message ${message.role}`} key={`${message.role}-${index}`}>
+                  <p>{message.text}</p>
+                  {product && (
+                    <div className="recommendation-chip">
+                      <span>{product.name}</span>
+                      <small>{product.price[lang]}</small>
+                    </div>
+                  )}
+                </article>
+              )
+            })}
           </div>
 
           <div className="prompt-row">
-            {text.prompts.map((prompt) => (
-              <button type="button" key={prompt} onClick={() => sendMessage(prompt)}>{prompt}</button>
+            {t.prompts.map((prompt) => (
+              <button type="button" key={prompt} onClick={() => sendMessage(prompt)}>
+                {prompt}
+              </button>
             ))}
           </div>
 
-          <form className="composer" onSubmit={(event) => { event.preventDefault(); sendMessage() }}>
+          <form
+            className="composer"
+            onSubmit={(event) => {
+              event.preventDefault()
+              sendMessage()
+            }}
+          >
             <input
-              aria-label="Ask MiGuide"
+              aria-label={t.chat.placeholder}
               value={input}
               onChange={(event) => setInput(event.target.value)}
-              placeholder={text.placeholder}
+              placeholder={t.chat.placeholder}
             />
-            <button type="submit">{text.send}</button>
+            <button type="submit">{t.chat.send}</button>
           </form>
         </section>
       </section>
 
-      <section className="compare-panel">
-        <div>
-          <p className="section-kicker">{text.compare}</p>
-          <h2>{text.compare}</h2>
-          <p>{text.compareText}</p>
-        </div>
-        <div className="compare-grid">
-          {compareItems.map((product) => (
-            <article key={product.name}>
-              <span>{product.price}</span>
-              <h3>{product.name}</h3>
-              <p>{product.bestFor}</p>
-              <small>{product.battery}</small>
-            </article>
-          ))}
-        </div>
-      </section>
+      <CompareTable
+        ids={compareIds}
+        t={t}
+        lang={lang}
+        onRemove={(id) => setCompareIds((current) => current.filter((x) => x !== id))}
+        onReset={() => setCompareIds([])}
+      />
+
+      <footer className="page-footer">{t.footer}</footer>
     </main>
   )
 }
