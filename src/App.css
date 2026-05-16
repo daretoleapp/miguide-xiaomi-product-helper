@@ -55,6 +55,34 @@ button { cursor: pointer; }
   border-bottom: 1px solid var(--line);
 }
 
+.nav-actions, .language-toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.language-toggle {
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.language-toggle button {
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 10px;
+  color: var(--muted);
+  background: transparent;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.language-toggle button.active {
+  color: var(--white);
+  background: var(--green);
+}
+
 .brand-mark {
   font-family: 'Space Grotesk', sans-serif;
   font-size: 1.3rem;
@@ -152,7 +180,7 @@ h3 { font-size: 1.08rem; }
   margin-top: 22px;
 }
 
-.catalog-panel, .chat-panel {
+.catalog-panel, .chat-panel, .compare-panel {
   border: 1px solid var(--line);
   border-radius: 30px;
   background: rgba(255, 255, 255, 0.7);
@@ -247,15 +275,65 @@ h3 { font-size: 1.08rem; }
 
 .composer input:focus { border-color: var(--orange); box-shadow: 0 0 0 4px rgba(255, 105, 0, 0.12); }
 
+.compare-panel {
+  width: min(1180px, 100%);
+  margin: 22px auto 0;
+  padding: 28px;
+  display: grid;
+  grid-template-columns: 0.7fr 1.3fr;
+  gap: 24px;
+}
+
+.compare-panel > div > p:last-child {
+  color: var(--muted);
+  margin: 14px 0 0;
+}
+
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.compare-grid article {
+  min-height: 190px;
+  padding: 20px;
+  border-radius: 24px;
+  background: var(--green);
+  color: var(--white);
+}
+
+.compare-grid span {
+  display: inline-flex;
+  margin-bottom: 16px;
+  padding: 7px 10px;
+  border-radius: 999px;
+  color: var(--green);
+  background: var(--lime);
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.compare-grid p {
+  color: rgba(255, 255, 255, 0.76);
+}
+
+.compare-grid small {
+  color: var(--lime);
+  font-weight: 800;
+}
+
 @keyframes float { 50% { transform: translateY(16px) rotate(10deg); } }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
 
 @media (max-width: 860px) {
   .app-shell { padding: 14px; }
   .hero-grid, .workspace { grid-template-columns: 1fr; }
+  .compare-panel, .compare-grid { grid-template-columns: 1fr; }
   .hero-grid { padding: 32px 22px; }
   .signal-card { min-height: 220px; }
   .message { max-width: 100%; }
   .composer { flex-direction: column; }
   .composer button { width: 100%; }
+  .nav-bar, .nav-actions { align-items: flex-start; flex-direction: column; }
 }
